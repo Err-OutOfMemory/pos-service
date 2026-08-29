@@ -11,6 +11,10 @@ type Order struct {
 	OrderTypeID int       `gorm:"column:order_type_id;not null" json:"order_type_id"`
 	Status      string    `gorm:"size:20;default:'pending'" json:"status"`
 
+	PaymentMethod string  `gorm:"column:payment_method;size:20;default:'cash'" json:"payment_method"`
+	AmountPaid    float64 `gorm:"column:amount_paid;default:0" json:"amount_paid"`
+	ChangeDue     float64 `gorm:"column:change_due;default:0" json:"change_due"`
+
 	CreatedAt time.Time `json:"created_at"`
 	UpdatedAt time.Time `json:"updated_at"`
 

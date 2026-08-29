@@ -66,11 +66,13 @@ func CreateOrder(c *gin.Context) {
 	}
 
 	type createOrderRequest struct {
-		EmpID       int                `json:"emp_id" binding:"required"`
-		OrderTypeID int                `json:"order_type_id" binding:"required"`
-		Discount    float64            `json:"discount"`
-		TotalPrice  float64            `json:"total_price" binding:"required"`
-		Items       []orderItemRequest `json:"items" binding:"required"`
+		EmpID         int                `json:"emp_id" binding:"required"`
+		OrderTypeID   int                `json:"order_type_id" binding:"required"`
+		Discount      float64            `json:"discount"`
+		TotalPrice    float64            `json:"total_price" binding:"required"`
+		PaymentMethod string             `json:"payment_method"`
+		AmountPaid    float64            `json:"amount_paid"`
+		Items         []orderItemRequest `json:"items" binding:"required"`
 	}
 
 	var req createOrderRequest
@@ -78,6 +80,22 @@ func CreateOrder(c *gin.Context) {
 		c.JSON(http.StatusBadRequest, gin.H{"error": "ข้อมูลไม่ถูกต้อง"})
 		return
 	}
+
+	paymentMethod := req.PaymentMethod
+	if paymentMethod == "" {
+		paymentMethod = "cash"
+	}
+
+	amountPaid := req.AmountPaid
+	if paymentMethod == "cash" {
+		if amountPaid < req.TotalPrice {
+			c.JSON(http.StatusBadRequest, gin.H{"error": "จำนวนเงินที่รับไม่เพียงพอ"})
+			return
+		}
+	} else {
+		amountPaid = req.TotalPrice
+	}
+	changeDue := amountPaid - req.TotalPrice
 
 	tx := config.Db.Begin()
 
@@ -93,12 +111,15 @@ func CreateOrder(c *gin.Context) {
 	}
 
 	order := models.Order{
-		EmpID:        req.EmpID,
-		OrderTypeID:  req.OrderTypeID,
-		Discount:     req.Discount,
-		TotalPrice:   req.TotalPrice,
-		Date:         time.Now(),
-		OrderDetails: details,
+		EmpID:         req.EmpID,
+		OrderTypeID:   req.OrderTypeID,
+		Discount:      req.Discount,
+		TotalPrice:    req.TotalPrice,
+		PaymentMethod: paymentMethod,
+		AmountPaid:    amountPaid,
+		ChangeDue:     changeDue,
+		Date:          time.Now(),
+		OrderDetails:  details,
 	}
 
 	if err := tx.Create(&order).Error; err != nil {
@@ -113,8 +134,10 @@ func CreateOrder(c *gin.Context) {
 	}
 
 	c.JSON(http.StatusCreated, gin.H{
-		"message":  "สร้างออเดอร์สำเร็จ",
-		"order_id": order.ID,
+		"message":     "สร้างออเดอร์สำเร็จ",
+		"order_id":    order.ID,
+		"amount_paid": order.AmountPaid,
+		"change_due":  order.ChangeDue,
 	})
 }
 
