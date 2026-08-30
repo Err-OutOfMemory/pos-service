@@ -10,7 +10,7 @@ type OrderDetail struct {
 	Description    string  `gorm:"size:255" json:"description"`
 
 	Order   Order   `gorm:"foreignKey:OrderID" json:"-"`
-	Product Product `gorm:"foreignKey:ProductID"`
+	Product Product `gorm:"foreignKey:ProductID" json:"product,omitzero"`
 }
 
 func (OrderDetail) TableName() string {
